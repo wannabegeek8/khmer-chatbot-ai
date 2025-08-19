@@ -1,0 +1,303 @@
+# ==============================================
+# Khmer AI Chatbot - Default Configuration
+# Local development defaults with sane values
+# ==============================================
+
+app:
+  name: "Khmer AI Chatbot"
+  version: "1.0.0"
+  environment: "development"
+  debug: true
+  host: "localhost"
+  port: 8000
+  workers: 1
+
+# ==============================================
+# 🔐 AUTHENTICATION CONFIGURATION
+# ==============================================
+
+auth:
+  jwt:
+    secret_key: "dev-secret-change-in-production"
+    algorithm: "HS256"
+    access_token_expire_minutes: 60
+    refresh_token_expire_days: 7
+  
+  firebase:
+    project_id: "your-firebase-project-id"
+    
+  oauth:
+    google:
+      client_id: "your-google-client-id.apps.googleusercontent.com"
+      client_secret: "your-google-client-secret"
+      redirect_uri: "http://localhost:8000/api/v1/auth/google/callback"
+
+# ==============================================
+# 🤖 AI PROVIDER CONFIGURATION
+# ==============================================
+
+providers:
+  default: "openai"
+  openai:
+    model: "gpt-4o-mini"
+    max_tokens: 1000
+    temperature: 0.7
+    top_p: 1.0
+    timeout: 30
+    max_cost_per_request: 0.01
+    
+  gemini:
+    model: "gemini-1.5-flash"
+    max_tokens: 1000
+    temperature: 0.7
+    top_p: 1.0
+    timeout: 30
+    max_cost_per_request: 0.01
+    
+  openrouter:
+    model: "gpt-4o-mini"
+    max_tokens: 1000
+    temperature: 0.7
+    top_p: 1.0
+    timeout: 30
+    max_cost_per_request: 0.01
+
+# ==============================================
+# 💰 COST CONTROLS
+# ==============================================
+
+cost_control:
+  daily_spend_cap_usd: 100.0
+  max_cost_per_request_usd: 0.01
+  soft_limit_ratio: 0.8
+  
+  tier_limits:
+    free:
+      max_cost_per_request: 0.001
+      timeout: 4
+    pro:
+      max_cost_per_request: 0.01
+      timeout: 8
+    enterprise:
+      max_cost_per_request: 0.05
+      timeout: 12
+
+# ==============================================
+# 🗄️ DATABASE CONFIGURATION
+# ==============================================
+
+database:
+  url: "postgresql://khmer_user:khmer_password@localhost:5432/khmer_chatbot"
+  pool_size: 5
+  max_overflow: 10
+  pool_pre_ping: true
+  echo: false
+
+# ==============================================
+# 🔴 REDIS CONFIGURATION
+# ==============================================
+
+redis:
+  url: "redis://localhost:6379/0"
+  host: "localhost"
+  port: 6379
+  password: null
+  db: 0
+  decode_responses: true
+  socket_keepalive: true
+
+# ==============================================
+# 🤖 TELEGRAM BOT CONFIGURATION
+# ==============================================
+
+telegram:
+  bot_token: "your-telegram-bot-token"
+  webhook_secret: "your-webhook-secret"
+  webhook_url: "http://localhost:8000/webhook/telegram"
+  
+  # Bot settings
+  parse_mode: "HTML"
+  disable_web_page_preview: true
+  
+  # Rate limiting for bot
+  rate_limit_messages_per_minute: 30
+  rate_limit_messages_per_hour: 300
+
+# ==============================================
+# 🌐 URL CONFIGURATION
+# ==============================================
+
+urls:
+  frontend_base: "http://localhost:3000"
+  backend_base: "http://localhost:8000"
+  api_base: "http://localhost:8000/api/v1"
+  
+  # Webhook URLs
+  telegram_webhook: "http://localhost:8000/webhook/telegram"
+
+# ==============================================
+# 🚦 RATE LIMITING
+# ==============================================
+
+rate_limit:
+  default:
+    requests_per_minute: 60
+    requests_per_hour: 1000
+    burst_limit: 10
+    
+  authenticated:
+    requests_per_minute: 120
+    requests_per_hour: 2000
+    burst_limit: 20
+    
+  ip_based:
+    requests_per_minute: 30
+    requests_per_hour: 500
+    burst_limit: 5
+
+# ==============================================
+# 🎯 FEATURE FLAGS
+# ==============================================
+
+features:
+  voice_input: true
+  image_upload: true
+  web_search: true
+  horoscope: true
+  feng_shui: true
+  khmer_language: true
+  english_language: true
+  
+  # Beta features
+  beta_features: false
+  admin_panel: false
+  analytics_dashboard: false
+
+# ==============================================
+# 📊 MONITORING & OBSERVABILITY
+# ==============================================
+
+monitoring:
+  prometheus:
+    enabled: true
+    port: 9090
+    path: "/metrics"
+    
+  grafana:
+    enabled: true
+    port: 3001
+    
+  logging:
+    level: "INFO"
+    format: "json"
+    request_id_header: "X-Request-ID"
+    
+  health_checks:
+    enabled: true
+    endpoint: "/health"
+    database_check: true
+    redis_check: true
+
+# ==============================================
+# 🔐 SECURITY CONFIGURATION
+# ==============================================
+
+security:
+  cors:
+    origins:
+      - "http://localhost:3000"
+      - "http://localhost:3001"
+    allow_credentials: true
+    allow_methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
+    allow_headers: ["*"]
+    
+  encryption:
+    algorithm: "fernet"
+    key_rotation_days: 30
+    
+  hmac:
+    algorithm: "sha256"
+    secret_key: "dev-hmac-secret-change-in-production"
+    
+  secrets:
+    rotation_schedule_days: 90
+    storage: "environment"  # or "gcp-secret-manager"
+
+# ==============================================
+# 🌐 EXTERNAL SERVICES
+# ==============================================
+
+external_services:
+  timeout: 30
+  max_retries: 3
+  retry_delay: 1
+  
+  # LLM Provider endpoints
+  openai:
+    base_url: "https://api.openai.com/v1"
+    timeout: 30
+    
+  gemini:
+    base_url: "https://generativelanguage.googleapis.com/v1beta"
+    timeout: 30
+    
+  openrouter:
+    base_url: "https://openrouter.ai/api/v1"
+    timeout: 30
+
+# ==============================================
+# 📁 FILE UPLOAD CONFIGURATION
+# ==============================================
+
+file_upload:
+  max_file_size: 5242880  # 5MB in bytes
+  allowed_extensions: [".jpg", ".jpeg", ".png", ".gif", ".webp"]
+  allowed_mime_types: ["image/jpeg", "image/png", "image/gif", "image/webp"]
+  
+  storage:
+    type: "local"  # or "gcs" for Google Cloud Storage
+    local_path: "./uploads"
+    gcs_bucket: "your-gcs-bucket-name"
+    
+  security:
+    scan_uploads: true
+    virus_scan: false
+    sanitize_filenames: true
+
+# ==============================================
+# 🧪 DEVELOPMENT TOOLS
+# ==============================================
+
+development:
+  hot_reload: true
+  auto_reload: true
+  reload_dirs: ["apps/backend"]
+  
+  testing:
+    pytest_parallel_workers: 4
+    coverage_threshold: 70
+    
+  debugging:
+    pdb_enabled: false
+    sql_echo: false
+
+# ==============================================
+# 📊 PERFORMANCE SETTINGS
+# ==============================================
+
+performance:
+  uvicorn:
+    host: "0.0.0.0"
+    port: 8000
+    workers: 1
+    reload: true
+    
+  database:
+    pool_size: 5
+    max_overflow: 10
+    pool_timeout: 30
+    
+  redis:
+    max_connections: 20
+    socket_timeout: 5
+    socket_connect_timeout: 5

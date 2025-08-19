@@ -1,0 +1,145 @@
+# Blue-Green Deployment Configuration
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: khmer-chatbot-config
+  namespace: production
+data:
+  ENVIRONMENT: "production"
+  BLUE_GREEN_MODE: "enabled"
+  HEALTH_CHECK_PATH: "/health"
+  ROLLBACK_TIMEOUT: "300s"
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: khmer-chatbot-blue
+  namespace: production
+  labels:
+    app: khmer-chatbot
+    version: "blue"
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: khmer-chatbot
+      version: "blue"
+  template:
+    metadata:
+      labels:
+        app: khmer-chatbot
+        version: "blue"
+    spec:
+      containers:
+      - name: khmer-chatbot
+        image: khmerchatbot/khmer-chatbot-ai:v6.0
+        ports:
+        - containerPort: 8000
+        env:
+        - name: DEPLOYMENT_COLOR
+          value: "blue"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8000
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: khmer-chatbot-green
+  namespace: production
+  labels:
+    app: khmer-chatbot
+    version: "green"
+spec:
+  replicas: 0  # Initially scaled to 0
+  selector:
+    matchLabels:
+      app: khmer-chatbot
+      version: "green"
+  template:
+    metadata:
+      labels:
+        app: khmer-chatbot
+        version: "green"
+    spec:
+      containers:
+      - name: khmer-chatbot
+        image: khmerchatbot/khmer-chatbot-ai:v6.1
+        ports:
+        - containerPort: 8000
+        env:
+        - name: DEPLOYMENT_COLOR
+          value: "green"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8000
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: khmer-chatbot-service
+  namespace: production
+spec:
+  selector:
+    app: khmer-chatbot
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 8000
+  type: LoadBalancer
+
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: khmer-chatbot-ingress
+  namespace: production
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  rules:
+  - host: khmerchatbot.ai
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: khmer-chatbot-service
+            port:
+              number: 80

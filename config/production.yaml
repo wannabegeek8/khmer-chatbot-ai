@@ -1,0 +1,476 @@
+# ==============================================
+# Khmer AI Chatbot - Production Configuration
+# ⚠️  IMPORTANT: This file contains placeholder values
+# Real secrets should come from Google Secret Manager
+# ==============================================
+
+app:
+  name: "Khmer AI Chatbot"
+  version: "1.0.0"
+  environment: "production"
+  debug: false
+  host: "0.0.0.0"
+  port: 8000
+  workers: 4
+
+# ==============================================
+# 🔐 AUTHENTICATION & AUTHORIZATION
+# ==============================================
+
+auth:
+  jwt:
+    # ⚠️  Production: Use Secret Manager
+    secret_key: "${JWT_SECRET_KEY}"  # Loaded from Secret Manager
+    algorithm: "HS256"
+    access_token_expire_minutes: 60
+    refresh_token_expire_days: 7
+  
+  firebase:
+    project_id: "${FIREBASE_PROJECT_ID}"  # Loaded from Secret Manager
+    
+  oauth:
+    google:
+      client_id: "${GOOGLE_CLIENT_ID}"  # Loaded from Secret Manager
+      client_secret: "${GOOGLE_CLIENT_SECRET}"  # Loaded from Secret Manager
+      redirect_uri: "https://api.khmer-chatbot.ai/api/v1/auth/google/callback"
+
+# ==============================================
+# 🤖 AI PROVIDER CONFIGURATION
+# ==============================================
+
+providers:
+  default: "openai"
+  openai:
+    model: "gpt-4o"
+    max_tokens: 2000
+    temperature: 0.7
+    top_p: 1.0
+    timeout: 30
+    max_cost_per_request: 0.05
+    
+  gemini:
+    model: "gemini-1.5-pro"
+    max_tokens: 2000
+    temperature: 0.7
+    top_p: 1.0
+    timeout: 30
+    max_cost_per_request: 0.05
+    
+  openrouter:
+    model: "gpt-4o"
+    max_tokens: 2000
+    temperature: 0.7
+    top_p: 1.0
+    timeout: 30
+    max_cost_per_request: 0.05
+
+# ==============================================
+# 💰 COST CONTROLS - PRODUCTION LIMITS
+# ==============================================
+
+cost_control:
+  daily_spend_cap_usd: 500.0  # Increased for production
+  max_cost_per_request_usd: 0.1
+  soft_limit_ratio: 0.8
+  
+  tier_limits:
+    free:
+      max_cost_per_request: 0.005
+      timeout: 4
+    pro:
+      max_cost_per_request: 0.05
+      timeout: 8
+    enterprise:
+      max_cost_per_request: 0.1
+      timeout: 12
+
+# ==============================================
+# 🗄️ DATABASE CONFIGURATION
+# ==============================================
+
+database:
+  # ⚠️  Production: Use Cloud SQL connection
+  url: "${DATABASE_URL}"  # Loaded from Secret Manager
+  pool_size: 20
+  max_overflow: 30
+  pool_pre_ping: true
+  echo: false
+  
+  # Cloud SQL specific
+  cloud_sql_instance: "${GCP_PROJECT}:${GCLOUD_REGION}:khmer-chatbot-db"
+  ssl_mode: "require"
+  ssl_cert_path: "/etc/ssl/certs/server-ca.pem"
+  ssl_key_path: "/etc/ssl/private/client-key.pem"
+
+# ==============================================
+# 🔴 REDIS CONFIGURATION
+# ==============================================
+
+redis:
+  # ⚠️  Production: Use Memorystore Redis
+  url: "${REDIS_URL}"  # Loaded from Secret Manager
+  host: "redis-memorystore-redis"  # GKE service name
+  port: 6379
+  password: "${REDIS_PASSWORD}"  # Loaded from Secret Manager
+  db: 0
+  decode_responses: true
+  socket_keepalive: true
+  
+  # Redis Sentinel for HA
+  sentinel:
+    enabled: true
+    sentinels:
+      - host: "redis-sentinel-0"
+        port: 26379
+      - host: "redis-sentinel-1"
+        port: 26379
+      - host: "redis-sentinel-2"
+        port: 26379
+
+# ==============================================
+# 🤖 TELEGRAM BOT CONFIGURATION
+# ==============================================
+
+telegram:
+  # ⚠️  Production: Use Secret Manager
+  bot_token: "${TELEGRAM_BOT_TOKEN}"  # Loaded from Secret Manager
+  webhook_secret: "${TELEGRAM_WEBHOOK_SECRET}"  # Loaded from Secret Manager
+  webhook_url: "https://api.khmer-chatbot.ai/webhook/telegram"
+  
+  # Bot settings
+  parse_mode: "HTML"
+  disable_web_page_preview: true
+  
+  # Rate limiting for bot
+  rate_limit_messages_per_minute: 100
+  rate_limit_messages_per_hour: 1000
+
+# ==============================================
+# 🌐 URL CONFIGURATION
+# ==============================================
+
+urls:
+  frontend_base: "https://khmer-chatbot.ai"
+  backend_base: "https://api.khmer-chatbot.ai"
+  api_base: "https://api.khmer-chatbot.ai/api/v1"
+  
+  # Webhook URLs
+  telegram_webhook: "https://api.khmer-chatbot.ai/webhook/telegram"
+
+# ==============================================
+# 🚦 RATE LIMITING - PRODUCTION LIMITS
+# ==============================================
+
+rate_limit:
+  default:
+    requests_per_minute: 120
+    requests_per_hour: 5000
+    burst_limit: 50
+    
+  authenticated:
+    requests_per_minute: 300
+    requests_per_hour: 10000
+    burst_limit: 100
+    
+  ip_based:
+    requests_per_minute: 60
+    requests_per_hour: 1000
+    burst_limit: 20
+
+# ==============================================
+# 🎯 FEATURE FLAGS - PRODUCTION
+# ==============================================
+
+features:
+  voice_input: true
+  image_upload: true
+  web_search: true
+  horoscope: true
+  feng_shui: true
+  khmer_language: true
+  english_language: true
+  
+  # Production features
+  beta_features: false
+  admin_panel: true
+  analytics_dashboard: true
+  user_management: true
+  
+  # A/B testing
+  ab_testing:
+    enabled: true
+    percentage: 10
+
+# ==============================================
+# 📊 MONITORING & OBSERVABILITY
+# ==============================================
+
+monitoring:
+  prometheus:
+    enabled: true
+    port: 9090
+    path: "/metrics"
+    retention_days: 15
+    
+  grafana:
+    enabled: true
+    url: "https://grafana.khmer-chatbot.ai"
+    
+  logging:
+    level: "WARNING"
+    format: "json"
+    request_id_header: "X-Request-ID"
+    
+  health_checks:
+    enabled: true
+    endpoint: "/health"
+    database_check: true
+    redis_check: true
+    external_service_check: true
+    
+  # Sentry integration
+  sentry:
+    enabled: true
+    dsn: "${SENTRY_DSN}"  # Loaded from Secret Manager
+    environment: "production"
+    traces_sample_rate: 0.1
+
+# ==============================================
+# 🔐 SECURITY CONFIGURATION
+# ==============================================
+
+security:
+  cors:
+    origins:
+      - "https://khmer-chatbot.ai"
+      - "https://www.khmer-chatbot.ai"
+      - "https://admin.khmer-chatbot.ai"
+    allow_credentials: true
+    allow_methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
+    allow_headers: ["*"]
+    
+  encryption:
+    algorithm: "fernet"
+    key_rotation_days: 30
+    
+  hmac:
+    algorithm: "sha256"
+    # ⚠️  Production: Use Secret Manager
+    secret_key: "${HMAC_SECRET}"  # Loaded from Secret Manager
+    
+  secrets:
+    rotation_schedule_days: 30
+    storage: "gcp-secret-manager"
+    
+  # Security headers
+  security_headers:
+    hsts_max_age: 31536000
+    frame_options: "DENY"
+    content_type_options: "nosniff"
+    xss_protection: "1; mode=block"
+
+# ==============================================
+# 🌐 EXTERNAL SERVICES
+# ==============================================
+
+external_services:
+  timeout: 30
+  max_retries: 3
+  retry_delay: 1
+  
+  # LLM Provider endpoints
+  openai:
+    base_url: "https://api.openai.com/v1"
+    timeout: 30
+    
+  gemini:
+    base_url: "https://generativelanguage.googleapis.com/v1beta"
+    timeout: 30
+    
+  openrouter:
+    base_url: "https://openrouter.ai/api/v1"
+    timeout: 30
+
+# ==============================================
+# 📁 FILE UPLOAD CONFIGURATION
+# ==============================================
+
+file_upload:
+  max_file_size: 10485760  # 10MB in bytes
+  allowed_extensions: [".jpg", ".jpeg", ".png", ".gif", ".webp", ".pdf"]
+  allowed_mime_types: ["image/jpeg", "image/png", "image/gif", "image/webp", "application/pdf"]
+  
+  storage:
+    type: "gcs"  # Google Cloud Storage
+    gcs_bucket: "khmer-chatbot-uploads"
+    gcs_project: "${GCP_PROJECT}"
+    
+  security:
+    scan_uploads: true
+    virus_scan: true
+    sanitize_filenames: true
+    
+  # CDN configuration
+  cdn:
+    enabled: true
+    base_url: "https://cdn.khmer-chatbot.ai"
+
+# ==============================================
+# ☁️ GOOGLE CLOUD PLATFORM
+# ==============================================
+
+cloud:
+  gcp:
+    project_id: "${GCP_PROJECT}"  # Loaded from Secret Manager
+    region: "us-central1"
+    
+    # Cloud Run configuration
+    cloud_run:
+      service_name: "khmer-chatbot-backend"
+      region: "us-central1"
+      cpu: "2"
+      memory: "2Gi"
+      max_instances: 10
+      min_instances: 1
+      
+    # Cloud SQL configuration
+    cloud_sql:
+      instance_name: "khmer-chatbot-db"
+      tier: "db-f1-micro"
+      database: "khmer_chatbot"
+      
+    # Cloud Storage configuration
+    cloud_storage:
+      bucket_name: "khmer-chatbot-uploads"
+      location: "US-CENTRAL1"
+      
+    # Secret Manager configuration
+    secret_manager:
+      enabled: true
+      project_id: "${GCP_PROJECT}"
+      
+    # Service Account
+    service_account:
+      email: "${SERVICE_ACCOUNT_EMAIL}"  # Loaded from Secret Manager
+
+# ==============================================
+# 📊 PERFORMANCE SETTINGS
+# ==============================================
+
+performance:
+  uvicorn:
+    host: "0.0.0.0"
+    port: 8000
+    workers: 4
+    reload: false
+    
+  database:
+    pool_size: 20
+    max_overflow: 30
+    pool_timeout: 30
+    
+  redis:
+    max_connections: 50
+    socket_timeout: 5
+    socket_connect_timeout: 5
+    
+  # CDN and caching
+  cdn:
+    enabled: true
+    cache_ttl: 3600
+    
+  # Load balancer
+  load_balancer:
+    enabled: true
+    health_check_path: "/health"
+    
+# ==============================================
+# 🚨 ALERTING & NOTIFICATIONS
+# ==============================================
+
+alerting:
+  enabled: true
+  
+  # Slack notifications
+  slack:
+    webhook_url: "${SLACK_WEBHOOK_URL}"  # Loaded from Secret Manager
+    channel: "#alerts"
+    
+  # Email notifications
+  email:
+    smtp_server: "smtp.gmail.com"
+    smtp_port: 587
+    username: "${ALERT_EMAIL_USERNAME}"  # Loaded from Secret Manager
+    password: "${ALERT_EMAIL_PASSWORD}"  # Loaded from Secret Manager
+    
+  # Alert thresholds
+  thresholds:
+    error_rate: 0.05  # 5%
+    response_time: 2000  # 2 seconds
+    cpu_usage: 80  # 80%
+    memory_usage: 85  # 85%
+
+# ==============================================
+# 🔄 SECRETS MANAGEMENT
+# ==============================================
+
+# ⚠️  IMPORTANT NOTES:
+# 1. All ${VARIABLE_NAME} placeholders should be replaced with actual values
+# 2. Use Google Secret Manager for production secrets
+# 3. Never commit real secrets to this file
+# 4. Use environment variables or Secret Manager for sensitive data
+# 5. Rotation schedule: 30 days for API keys, 90 days for other secrets
+
+secrets:
+  # These are loaded from Google Secret Manager
+  # Use: gcloud secrets versions access latest --secret=secret-name
+  
+  required_secrets:
+    - "openai-api-key"
+    - "gemini-api-key"
+    - "openrouter-api-key"
+    - "database-url"
+    - "redis-url"
+    - "jwt-secret-key"
+    - "telegram-bot-token"
+    - "webhook-secret"
+    - "hmac-secret"
+    - "google-client-id"
+    - "google-client-secret"
+    
+  # Secret Manager configuration
+  secret_manager:
+    project_id: "${GCP_PROJECT}"
+    location: "us-central1"
+    
+  # Environment variable mapping
+  env_mapping:
+    OPENAI_API_KEY: "openai-api-key"
+    GEMINI_API_KEY: "gemini-api-key"
+    OPENROUTER_API_KEY: "openrouter-api-key"
+    DATABASE_URL: "database-url"
+    REDIS_URL: "redis-url"
+    JWT_SECRET_KEY: "jwt-secret-key"
+    TELEGRAM_BOT_TOKEN: "telegram-bot-token"
+    TELEGRAM_WEBHOOK_SECRET: "webhook-secret"
+    HMAC_SECRET: "hmac-secret"
+    GOOGLE_CLIENT_ID: "google-client-id"
+    GOOGLE_CLIENT_SECRET: "google-client-secret"
+
+# ==============================================
+# 📝 CONFIGURATION NOTES
+# ==============================================
+
+# This file serves as a template for production configuration
+# Real secrets should be managed via:
+# 1. Google Secret Manager (recommended)
+# 2. Environment variables
+# 3. Kubernetes secrets (if using GKE)
+# 4. Never commit actual secrets to version control
+
+# To use this configuration:
+# 1. Copy this file
+# 2. Replace ${VARIABLE_NAME} with actual values
+# 3. Set up Google Secret Manager
+# 4. Configure environment variables
+# 5. Test configuration before deployment

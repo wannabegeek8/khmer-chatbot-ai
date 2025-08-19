@@ -1,0 +1,47 @@
+# Khmer AI Chatbot Code Owners
+# Defines ownership for code review assignments
+
+# Global owner
+* @you-hak
+
+# Documentation
+/docs/ @you-hak
+
+# Backend application
+/apps/backend/ @you-hak
+
+# Frontend web application
+/apps/web/ @you-hak
+
+# Telegram bot
+/apps/telegram-bot/ @you-hak
+
+# Configuration files
+/config/ @you-hak
+
+# Security configurations
+/security/ @you-hak
+
+# CI/CD workflows
+/.github/workflows/ @you-hak
+
+# Docker configurations
+/docker-compose.yml @you-hak
+/Dockerfile @you-hak
+
+# Environment and requirements
+.env.example @you-hak
+requirements.txt @you-hak
+package.json @you-hak
+
+# Critical infrastructure
+/terraform/ @you-hak
+/scripts/ @you-hak
+
+# Documentation and guides
+README.md @you-hak
+CONTRIBUTING.md @you-hak
+GETTING_STARTED.md @you-hak
+
+# Migration files
+/migrations/ @you-hak
