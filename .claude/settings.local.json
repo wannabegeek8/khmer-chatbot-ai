@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python:*)",
+      "Bash(mkdir:*)",
+      "Bash(npm run dev:*)",
+      "Bash(npm install)",
+      "Bash(npm cache clean:*)",
+      "Bash(curl:*)",
+      "Bash(ls:*)",
+      "Bash(taskkill:*)",
+      "WebSearch",
+      "WebSearch",
+      "WebFetch(domain:cloud.google.com)",
+      "WebFetch(domain:cloud.google.com)",
+      "Bash(rm:*)"
+    ],
+    "deny": []
+  }
+}

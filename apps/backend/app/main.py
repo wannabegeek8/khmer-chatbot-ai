@@ -3,17 +3,38 @@ Khmer AI Chatbot - FastAPI Backend with AI Integration
 Production-ready API with OpenAI and Gemini support
 """
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from typing import List, Optional
 import time
 import uuid
 import os
 import asyncio
+from dotenv import load_dotenv
+import logging
 
-# Import our AI provider
-from app.services.llm_provider import LLMProvider
+# Get the directory of the current script
+script_dir = os.path.dirname(__file__)
+# Construct the path to the .env file relative to the script's location
+dotenv_path = os.path.abspath(os.path.join(script_dir, "..", ".env"))
+print(f"=== ENV LOADING DEBUG ===")
+print(f"Script dir: {script_dir}")
+print(f"Dotenv path: {dotenv_path}")
+print(f".env file exists: {os.path.exists(dotenv_path)}")
+# Load environment variables from the specified .env file
+load_result = load_dotenv(dotenv_path=dotenv_path)
+print(f"Load dotenv result: {load_result}")
+print(f"OPENAI_API_KEY loaded: {bool(os.getenv('OPENAI_API_KEY'))}")
+print(f"=== END ENV DEBUG ===")
+
+# Configure logging
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+
+# Import our services
+from .services.llm_provider import LLMProvider
+from .services.speech_service import SpeechService
 
 # Initialize FastAPI app
 app = FastAPI(
@@ -55,6 +76,11 @@ class ChatSessionResponse(BaseModel):
     created_at: str
     message_count: int
 
+class TranscriptionResponse(BaseModel):
+    text: str
+    language: str
+    confidence: Optional[float] = None
+
 @app.get("/")
 async def root():
     """Root endpoint"""
@@ -80,6 +106,12 @@ async def send_message(request: ChatRequest):
     start_time = time.time()
     
     try:
+        logging.info(f"=== CHAT REQUEST RECEIVED ===")
+        logging.info(f"Message: '{request.message}'")
+        logging.info(f"Provider: {request.provider}")
+        logging.info(f"Language: {request.language}")
+        logging.info(f"Model: {request.model}")
+        
         # Initialize AI provider
         llm = LLMProvider(provider=request.provider)
         
@@ -104,6 +136,7 @@ async def send_message(request: ChatRequest):
         )
         
     except Exception as e:
+        logging.error(f"/chat/message failed: {e}")
         # Return error response
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -122,12 +155,59 @@ async def delete_session(session_id: str):
     """Delete a chat session"""
     return {"message": "Session deleted successfully"}
 
+@app.post("/api/v1/speech/transcribe", response_model=TranscriptionResponse)
+async def transcribe_audio(
+    audio: UploadFile = File(...),
+    language: str = "km"
+):
+    """Transcribe audio to text using Google Speech-to-Text"""
+    try:
+        logging.info(f"=== SPEECH TRANSCRIPTION REQUEST ===")
+        logging.info(f"File: {audio.filename}")
+        logging.info(f"Content type: {audio.content_type}")
+        logging.info(f"Language: {language}")
+        
+        # Read audio file
+        audio_data = await audio.read()
+        
+        # Map language codes
+        language_code_map = {
+            "km": "km-KH",  # Khmer (Cambodia)
+            "en": "en-US",  # English (US)
+        }
+        language_code = language_code_map.get(language, "km-KH")
+        
+        # Initialize speech service
+        speech_service = SpeechService()
+        
+        # Transcribe audio
+        transcribed_text = await speech_service.transcribe_audio(
+            audio_data, language_code
+        )
+        
+        if not transcribed_text:
+            raise HTTPException(
+                status_code=422, 
+                detail="Could not transcribe audio. Please ensure clear speech."
+            )
+        
+        return TranscriptionResponse(
+            text=transcribed_text,
+            language=language,
+            confidence=0.9  # Google API doesn't return confidence in basic tier
+        )
+        
+    except Exception as e:
+        logging.error(f"/speech/transcribe failed: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 if __name__ == "__main__":
     import uvicorn
-    port = int(os.getenv("PORT", 8000))
+    port = int(os.getenv("PORT", 8001))
     uvicorn.run(
         "main:app",
-        host="0.0.0.0",
+        host="localhost",
         port=port,
         reload=True if os.getenv("DEBUG") else False
     )

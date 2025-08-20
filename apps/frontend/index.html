@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Khmer AI Chatbot</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@100;300;400;500;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .khmer-text { font-family: 'Noto Sans Khmer', sans-serif; }
+        .typing-indicator { display: flex; align-items: center; gap: 4px; }
+        .typing-dot { width: 8px; height: 8px; border-radius: 50%; background-color: #6b7280; animation: typing 1.4s infinite ease-in-out; }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typing { 0%, 80%, 100% { transform: scale(0); opacity: 0.5; } 40% { transform: scale(1); opacity: 1; } }
+        
+        /* Modern ChatGPT-inspired styling */
+        .message-bubble {
+            max-width: 70%;
+            word-wrap: break-word;
+            position: relative;
+        }
+        
+        .user-message {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 18px 18px 4px 18px;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+        }
+        
+        .assistant-message {
+            background: #f8fafc;
+            color: #1e293b;
+            border-radius: 18px 18px 18px 4px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        
+        .message-content {
+            padding: 12px 16px;
+            line-height: 1.5;
+        }
+        
+        .message-meta {
+            padding: 8px 16px 12px 16px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 11px;
+            opacity: 0.8;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .assistant-message .message-meta {
+            border-top: 1px solid #e2e8f0;
+            color: #64748b;
+        }
+        
+        .input-container {
+            background: white;
+            border-radius: 24px;
+            border: 2px solid #e2e8f0;
+            transition: all 0.2s ease;
+            overflow: hidden;
+        }
+        
+        .input-container:focus-within {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .message-input {
+            border: none;
+            outline: none;
+            padding: 16px 20px;
+            font-size: 15px;
+            resize: none;
+            background: transparent;
+        }
+        
+        .send-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 20px;
+            padding: 12px 16px;
+            margin: 4px;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+        }
+        
+        .send-button:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        .send-button:disabled {
+            opacity: 0.6;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .welcome-container {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            border-radius: 20px;
+            padding: 32px;
+            text-align: center;
+            margin: 20px;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b">
+        <div class="max-w-4xl mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-2xl flex items-center justify-center shadow-lg">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold text-gray-900" id="title">ជំនួយការ AI ខ្មែរ</h1>
+                        <p class="text-sm text-gray-600" id="subtitle">ជួយអ្នកគ្រប់ពេលវេលា</p>
+                    </div>
+                </div>
+                
+                <div class="flex items-center gap-4">
+                    <select id="language" class="px-4 py-2 border-2 border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white">
+                        <option value="km">🇰🇭 ខ្មែរ</option>
+                        <option value="en">🇺🇸 English</option>
+                    </select>
+                    
+                    <select id="provider" class="px-4 py-2 border-2 border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent bg-white">
+                        <option value="mock">🎭 Demo</option>
+                        <option value="openai">🤖 OpenAI</option>
+                        <option value="gemini">✨ Gemini</option>
+                    </select>
+                    
+                    <button id="clearBtn" class="px-4 py-2 text-sm text-gray-600 hover:text-gray-800 border-2 border-gray-200 rounded-xl hover:bg-gray-50 transition-colors">
+                        <span id="clearText">សម្អាត</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Chat Container -->
+    <div class="max-w-4xl mx-auto px-4 py-6">
+        <div class="bg-white/80 backdrop-blur-sm rounded-2xl shadow-xl border border-white/20 flex flex-col" style="height: calc(100vh - 8rem);">
+            <!-- Messages -->
+            <div id="messages" class="flex-1 overflow-y-auto p-6 space-y-6">
+                <div class="welcome-container">
+                    <svg class="w-16 h-16 text-indigo-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                    </svg>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-3" id="welcomeTitle">សួស្តី! ខ្ញុំជាជំនួយការ AI</h3>
+                    <p class="text-gray-600 max-w-md mx-auto leading-relaxed" id="welcomeText">សូមសួរសំណួរអ្វីមួយ ឬចាប់ផ្តើមការសន្ទនា។ ខ្ញុំអាចជួយអ្នកជាភាសាខ្មែរ និងអង់គ្លេស។</p>
+                </div>
+            </div>
+
+            <!-- Input -->
+            <div class="p-6 border-t border-gray-100">
+                <div class="input-container">
+                    <div class="flex items-end gap-2">
+                        <textarea id="messageInput" placeholder="វាយសារ..." class="message-input flex-1 khmer-text" rows="1"></textarea>
+                        <button id="micBtn" class="mic-button bg-gray-100 hover:bg-gray-200 text-gray-600 p-3 rounded-xl transition-all duration-200 flex items-center justify-center">
+                            <svg id="micIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path>
+                            </svg>
+                        </button>
+                        <button id="sendBtn" class="send-button text-white flex items-center gap-2 transition-all">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                            </svg>
+                            <span id="sendText">ផ្ញើ</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const elements = {
+            language: document.getElementById('language'),
+            provider: document.getElementById('provider'),
+            messages: document.getElementById('messages'),
+            messageInput: document.getElementById('messageInput'),
+            sendBtn: document.getElementById('sendBtn'),
+            clearBtn: document.getElementById('clearBtn'),
+            micBtn: document.getElementById('micBtn'),
+            micIcon: document.getElementById('micIcon'),
+            welcomeText: document.getElementById('welcomeText'),
+            clearText: document.getElementById('clearText'),
+            sendText: document.getElementById('sendText')
+        };
+
+        // Debug: Check if elements are found
+        console.log('Elements check:', {
+            messageInput: elements.messageInput,
+            micBtn: elements.micBtn,
+            micIcon: elements.micIcon
+        });
+
+        const translations = {
+            km: {
+                title: 'ជំនួយការ AI ខ្មែរ',
+                subtitle: 'ជួយអ្នកគ្រប់ពេលវេលា',
+                welcomeTitle: 'សួស្តី! ខ្ញុំជាជំនួយការ AI',
+                welcomeText: 'សូមសួរសំណួរអ្វីមួយ ឬចាប់ផ្តើមការសន្ទនា។ ខ្ញុំអាចជួយអ្នកជាភាសាខ្មែរ និងអង់គ្លេស។',
+                placeholder: 'វាយសារ...',
+                clear: 'សម្អាត',
+                send: 'ផ្ញើ',
+                error: 'សុំទោស! មានបញ្ហាបច្ចេកទេស។ សូមព្យាយាមម្តងទៀត។'
+            },
+            en: {
+                title: 'Khmer AI Chatbot',
+                subtitle: 'Your AI assistant',
+                welcomeTitle: 'Hello! I\'m your AI assistant',
+                welcomeText: 'Ask me anything or start a conversation. I can help you in both Khmer and English.',
+                placeholder: 'Type a message...',
+                clear: 'Clear',
+                send: 'Send',
+                error: 'Sorry! There was a technical issue. Please try again.'
+            }
+        };
+
+        let messages = [];
+        let isLoading = false;
+        let isRecording = false;
+        let mediaRecorder = null;
+        let audioChunks = [];
+
+        function updateLanguage() {
+            const lang = elements.language.value;
+            const t = translations[lang];
+            
+            elements.welcomeText.textContent = t.welcomeText;
+            elements.messageInput.placeholder = t.placeholder;
+            elements.clearText.textContent = t.clear;
+            elements.sendText.textContent = t.send;
+            
+            if (lang === 'km') {
+                elements.messageInput.classList.add('khmer-text');
+            } else {
+                elements.messageInput.classList.remove('khmer-text');
+            }
+        }
+
+        function addMessage(content, role) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `flex ${role === 'user' ? 'justify-end' : 'justify-start'} mb-4`;
+            
+            const lang = elements.language.value;
+            const textClass = lang === 'km' ? 'khmer-text' : '';
+            
+            const bubbleClass = role === 'user' ? 'user-message' : 'assistant-message';
+            
+            messageDiv.innerHTML = `
+                <div class="message-bubble ${bubbleClass}">
+                    <div class="message-content ${textClass}">${content}</div>
+                </div>
+            `;
+            
+            elements.messages.appendChild(messageDiv);
+            elements.messages.scrollTop = elements.messages.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const message = elements.messageInput.value.trim();
+            if (!message || isLoading) return;
+
+            const lang = elements.language.value;
+            const provider = elements.provider.value;
+
+            // Clear welcome message
+            if (messages.length === 0) {
+                elements.messages.innerHTML = '';
+            }
+
+            // Add user message
+            addMessage(message, 'user');
+            messages.push({ role: 'user', content: message });
+            elements.messageInput.value = '';
+            
+            isLoading = true;
+            elements.sendBtn.disabled = true;
+
+            try {
+                const response = await fetch('http://localhost:8003/api/v1/chat/message', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        message: message,
+                        language: lang,
+                        provider: provider
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                
+                addMessage(
+                    data.content,
+                    'assistant'
+                );
+                messages.push({ role: 'assistant', content: data.content });
+
+            } catch (error) {
+                const errorMsg = translations[lang].error;
+                addMessage(errorMsg, 'assistant');
+                console.error('Error:', error);
+            } finally {
+                isLoading = false;
+                elements.sendBtn.disabled = false;
+            }
+        }
+
+        function clearChat() {
+            messages = [];
+            elements.messages.innerHTML = `
+                <div class="welcome-container">
+                    <svg class="w-16 h-16 text-indigo-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path>
+                    </svg>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-3" id="welcomeTitle">${translations[elements.language.value].welcomeTitle}</h3>
+                    <p class="text-gray-600 max-w-md mx-auto leading-relaxed" id="welcomeText">${translations[elements.language.value].welcomeText}</p>
+                </div>
+            `;
+        }
+
+        // Voice recording functions
+        async function startRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+                
+                mediaRecorder.ondataavailable = (event) => {
+                    audioChunks.push(event.data);
+                };
+                
+                mediaRecorder.onstop = async () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                    await transcribeAudio(audioBlob);
+                    stream.getTracks().forEach(track => track.stop());
+                };
+                
+                mediaRecorder.start();
+                isRecording = true;
+                updateMicButton();
+            } catch (error) {
+                console.error('Error accessing microphone:', error);
+                alert('Could not access microphone. Please check permissions.');
+            }
+        }
+        
+        function stopRecording() {
+            if (mediaRecorder && isRecording) {
+                mediaRecorder.stop();
+                isRecording = false;
+                updateMicButton();
+            }
+        }
+        
+        function updateMicButton() {
+            const micBtn = elements.micBtn;
+            const micIcon = elements.micIcon;
+            
+            if (isRecording) {
+                micBtn.classList.remove('bg-gray-100', 'hover:bg-gray-200', 'text-gray-600');
+                micBtn.classList.add('bg-red-500', 'hover:bg-red-600', 'text-white');
+                micIcon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"></path>`;
+            } else {
+                micBtn.classList.remove('bg-red-500', 'hover:bg-red-600', 'text-white');
+                micBtn.classList.add('bg-gray-100', 'hover:bg-gray-200', 'text-gray-600');
+                micIcon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path>`;
+            }
+        }
+        
+        async function transcribeAudio(audioBlob) {
+            try {
+                console.log('Starting transcription...');
+                const formData = new FormData();
+                formData.append('audio', audioBlob, 'recording.webm');
+                
+                const response = await fetch('http://localhost:8003/api/v1/speech/transcribe', {
+                    method: 'POST',
+                    body: formData,
+                    mode: 'cors'
+                });
+                
+                console.log('Response status:', response.status);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log('Transcription response:', data);
+                    if (data.text) {
+                        console.log('Setting text to input:', data.text);
+                        const inputElement = document.getElementById('messageInput');
+                        console.log('Input element found:', inputElement);
+                        if (inputElement) {
+                            inputElement.value = data.text;
+                            inputElement.focus();
+                            // Trigger input event to update UI
+                            inputElement.dispatchEvent(new Event('input', { bubbles: true }));
+                        } else {
+                            console.error('messageInput element not found!');
+                        }
+                    } else {
+                        console.log('No text in response');
+                    }
+                } else {
+                    console.error('Transcription failed:', response.status, response.statusText);
+                    const errorText = await response.text();
+                    console.error('Error details:', errorText);
+                }
+            } catch (error) {
+                console.error('Error transcribing audio:', error);
+            }
+        }
+
+        // Event listeners
+        elements.language.addEventListener('change', updateLanguage);
+        elements.sendBtn.addEventListener('click', sendMessage);
+        elements.clearBtn.addEventListener('click', clearChat);
+        elements.micBtn.addEventListener('click', () => {
+            if (isRecording) {
+                stopRecording();
+            } else {
+                startRecording();
+            }
+        });
+        
+        elements.messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Initialize
+        updateLanguage();
+    </script>
+</body>
+</html>
